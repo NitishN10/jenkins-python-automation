@@ -1,65 +1,71 @@
-"""Core mathematical operations with strict input validation and error handling."""
-
-from __future__ import annotations
 
 import math
 from typing import Callable, Union
+
 
 Number = Union[int, float]
 
 
 class CalculatorError(Exception):
-    """Base exception for all calculator errors."""
+    """Base exception for calculator errors."""
 
 
-class InvalidInputError(CalculatorError, ValueError):
-    """Raised when an input operand or operation name is invalid."""
+class DivisionByZeroError(CalculatorError):
+    """Raised when attempting division or modulo by zero."""
 
 
-class DivisionByZeroError(CalculatorError, ZeroDivisionError):
-    """Raised when attempting to divide by zero."""
+class InvalidInputError(CalculatorError):
+    """Raised when invalid input or operation is provided."""
 
 
-def _validate_number(value: object, name: str) -> float:
-    """Validate that an operand is a finite real number (excluding booleans)."""
+def _validate_number(value: Number, name: str) -> float:
+    """Validate and convert input to a finite number."""
     if isinstance(value, bool) or not isinstance(value, (int, float)):
-        raise InvalidInputError(
-            f"Operand '{name}' must be an int or float, got {type(value).__name__}."
-        )
-    numeric = float(value)
-    if math.isnan(numeric) or math.isinf(numeric):
-        raise InvalidInputError(f"Operand '{name}' must be a finite number.")
-    return numeric
+        raise InvalidInputError(f"{name} must be a number.")
+
+    result = float(value)
+
+    if not math.isfinite(result):
+        raise InvalidInputError(f"{name} must be a finite number.")
+
+    return result
 
 
 def add(a: Number, b: Number) -> float:
-    """Return the sum of a and b."""
-    left = _validate_number(a, "a")
-    right = _validate_number(b, "b")
-    return left + right
+    """Return the sum of two numbers."""
+    return _validate_number(a, "a") + _validate_number(b, "b")
 
 
 def subtract(a: Number, b: Number) -> float:
-    """Return the difference a - b."""
-    left = _validate_number(a, "a")
-    right = _validate_number(b, "b")
-    return left - right
+    """Return the difference between two numbers."""
+    return _validate_number(a, "a") - _validate_number(b, "b")
 
 
 def multiply(a: Number, b: Number) -> float:
-    """Return the product of a and b."""
-    left = _validate_number(a, "a")
-    right = _validate_number(b, "b")
-    return left * right
+    """Return the product of two numbers."""
+    return _validate_number(a, "a") * _validate_number(b, "b")
 
 
 def divide(a: Number, b: Number) -> float:
-    """Return the quotient a / b, raising DivisionByZeroError if b is zero."""
+    """Return the division of two numbers."""
     left = _validate_number(a, "a")
     right = _validate_number(b, "b")
+
     if right == 0.0:
         raise DivisionByZeroError("Cannot divide by zero.")
+
     return left / right
+
+
+def modulo(a: Number, b: Number) -> float:
+    """Return the remainder of a divided by b."""
+    left = _validate_number(a, "a")
+    right = _validate_number(b, "b")
+
+    if right == 0.0:
+        raise DivisionByZeroError("Cannot calculate modulo by zero.")
+
+    return left % right
 
 
 _OPERATIONS: dict[str, Callable[[Number, Number], float]] = {
@@ -67,18 +73,21 @@ _OPERATIONS: dict[str, Callable[[Number, Number], float]] = {
     "subtract": subtract,
     "multiply": multiply,
     "divide": divide,
+    "modulo": modulo,
 }
 
 
 def calculate(operation: str, a: Number, b: Number) -> float:
-    """Execute a named arithmetic operation on two validated operands."""
+    """Execute the requested calculator operation."""
     if not isinstance(operation, str):
-        raise InvalidInputError("Operation name must be a string.")
-    key = operation.strip().lower()
-    handler = _OPERATIONS.get(key)
-    if handler is None:
-        supported = ", ".join(sorted(_OPERATIONS))
+        raise InvalidInputError("Operation must be a string.")
+
+    operation = operation.lower().strip()
+
+    if operation not in _OPERATIONS:
+        supported = ", ".join(sorted(_OPERATIONS.keys()))
         raise InvalidInputError(
             f"Unsupported operation '{operation}'. Supported: {supported}."
         )
-    return handler(a, b)
+
+    return _OPERATIONS[operation](a, b)
