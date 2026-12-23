@@ -78,7 +78,7 @@ _OPERATIONS: dict[str, Callable[[Number, Number], float]] = {
 
 
 def calculate(operation: str, a: Number, b: Number) -> float:
-    """Execute the requested calculator operation."""
+    """Execute a calculator operation after normalizing its name."""
     if not isinstance(operation, str):
         raise InvalidInputError("Operation must be a string.")
 
